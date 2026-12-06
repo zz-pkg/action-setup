@@ -1,6 +1,6 @@
 # Using Setup ZZ
 
-Use `zz-pkg/setup-zz@v1` to select the action's major version. Set `with.version` to select the ZZ binary release independently. Pin that input to a published tag for repeatable CI installs. Omit it to use the latest stable GitHub Release.
+Use `zz-pkg/action-setup@v1` to select the action's major version. Set `with.version` to select the ZZ binary release independently. Pin that input to a published tag for repeatable CI installs. Omit it to use the latest stable GitHub Release.
 
 The action downloads an archive for the runner and adds the extracted ZZ binary to the job's PATH. Run `zz --version` in a later step to verify the installation.
 
