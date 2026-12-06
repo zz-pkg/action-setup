@@ -1,0 +1,64 @@
+name: "Setup zz"
+description: "Install the ZZ package manager on GitHub Actions runners"
+branding:
+  icon: download
+  color: blue
+inputs:
+  version:
+    description: "Version tag to install (e.g. v0.1.0 or latest)"
+    required: false
+    default: "latest"
+runs:
+  using: "composite"
+  steps:
+    - name: Install zz (Unix)
+      if: runner.os != 'Windows'
+      shell: bash
+      run: |
+        OS=$(uname -s)
+        ARCH=$(uname -m)
+        case "$OS" in
+          Linux)
+            if ldd --version 2>&1 | grep -qi musl || ls /lib/ld-musl-* >/dev/null 2>&1; then
+              OS_TAG="linux-musl"
+            else
+              OS_TAG="linux"
+            fi
+            ;;
+          Darwin) OS_TAG="darwin" ;;
+          *) echo "Unsupported OS: $OS" >&2; exit 1 ;;
+        esac
+        case "$ARCH" in
+          x86_64|amd64) ARCH_TAG="x64" ;;
+          arm64|aarch64) ARCH_TAG="arm64" ;;
+          *) echo "Unsupported arch: $ARCH" >&2; exit 1 ;;
+        esac
+        ASSET="zz-${OS_TAG}-${ARCH_TAG}.tar.gz"
+        if [ "${{ inputs.version }}" = "latest" ]; then
+          URL="https://github.com/zz-pkg/zz/releases/latest/download/${ASSET}"
+        else
+          URL="https://github.com/zz-pkg/zz/releases/download/${{ inputs.version }}/${ASSET}"
+        fi
+        mkdir -p "$HOME/.zz/bin"
+        curl -fsSL "$URL" | tar -xz -C "$HOME/.zz/bin"
+        chmod +x "$HOME/.zz/bin/zz"
+        echo "$HOME/.zz/bin" >> "$GITHUB_PATH"
+
+    - name: Install zz (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $ArchTag = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "x64" }
+        $Asset = "zz-windows-$ArchTag.zip"
+        if ("${{ inputs.version }}" -eq "latest") {
+          $Url = "https://github.com/zz-pkg/zz/releases/latest/download/$Asset"
+        } else {
+          $Url = "https://github.com/zz-pkg/zz/releases/download/${{ inputs.version }}/$Asset"
+        }
+        $Dir = Join-Path $env:USERPROFILE ".zz\bin"
+        New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+        $Zip = Join-Path $env:TEMP $Asset
+        Invoke-WebRequest -Uri $Url -OutFile $Zip
+        Expand-Archive -Path $Zip -DestinationPath $Dir -Force
+        Remove-Item $Zip -Force
+        Add-Content -Path $env:GITHUB_PATH -Value $Dir
